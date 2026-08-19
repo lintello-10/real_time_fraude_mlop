@@ -16,7 +16,7 @@ data/
 # --- Modèles entraînés et Artéfacts lourds ---
 # Les .pkl peuvent devenir lourds, mais si tu veux les garder pour le test, tu peux les commenter. 
 # En MLOps pur, on ne versionne pas les poids directement dans Git (on utilise MLflow ou un registre de modèles).
-models/*.pkl
+
 
 # --- MLflow ---
 # Base de données locale de suivi et dossiers de runs
