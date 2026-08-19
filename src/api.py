@@ -57,7 +57,7 @@ class TransactionInput(BaseModel):
 
 
 def save_to_history(record: dict):
-    """Utility function to safely persist telemetry records into JSON storage."""
+    """Utility function to safely persist telemetry records into JSON storage with a strict window limit."""
     history = []
     if HISTORY_FILE.exists():
         try:
@@ -67,8 +67,9 @@ def save_to_history(record: dict):
             history = []
     
     history.insert(0, record)
-    if len(history) > 150:
-        history = history[:150]
+    # Keep up to 50 items maximum to maintain a lightweight, fast, and clean dashboard
+    if len(history) > 50:
+        history = history[:50]
         
     with open(HISTORY_FILE, "w") as f:
         json.dump(history, f, indent=4)
@@ -134,3 +135,16 @@ def get_history():
         except:
             return {"history": []}
     return {"history": []}
+
+
+@app.delete("/history/reset", tags=["Telemetry"])
+def reset_history():
+    """Endpoint to completely clear and reset the simulation telemetry history."""
+    if HISTORY_FILE.exists():
+        try:
+            with open(HISTORY_FILE, "w") as f:
+                json.dump([], f)
+            return {"status": "success", "message": "History telemetry cleared."}
+        except Exception as e:
+            raise HTTPException(status_code=500, detail=str(e))
+    return {"status": "success", "message": "No history file to clear."}
