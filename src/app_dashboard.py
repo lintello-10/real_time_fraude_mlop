@@ -58,7 +58,7 @@ st.markdown("""
     </style>
 """, unsafe_allow_html=True)
 
-API_URL = "http://127.0.0.1:8000"
+API_URL = "https://real-time-fraude-mlop.onrender.com"
 
 # --- State Management for Navigation ---
 if "page" not in st.session_state:
