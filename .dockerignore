@@ -5,7 +5,7 @@ __pycache__/
 env/
 venv/
 data/
-models/*.pkl
+
 .git/
 .gitignore
 README.md
