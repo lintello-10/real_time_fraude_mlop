@@ -1,0 +1,14 @@
+# Fichiers et dossiers à exclure de l'image Docker
+__pycache__/
+*.py[cod]
+.venv/
+env/
+venv/
+data/
+models/*.pkl
+.git/
+.gitignore
+README.md
+notebooks/
+mlflow.db
+mlruns/

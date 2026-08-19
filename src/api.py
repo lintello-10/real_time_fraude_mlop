@@ -4,12 +4,20 @@ import os
 import pandas as pd
 from fastapi import FastAPI, HTTPException, status
 from pydantic import BaseModel, Field
+from datetime import datetime
+import json
+from pathlib import Path
 
 # Path to the trained model pipeline
 MODEL_PATH = "models/xgboost_pipeline.pkl"
 
-# Global variable to store the loaded model pipeline
+# Global variables to store the loaded model pipeline
 model_pipeline = None
+
+# Persistent telemetry storage file (absolute path from project root)
+BASE_DIR = Path(__file__).resolve().parent.parent
+HISTORY_FILE = BASE_DIR / "data" / "history.json"
+HISTORY_FILE.parent.mkdir(parents=True, exist_ok=True)
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -24,7 +32,6 @@ async def lifespan(app: FastAPI):
     else:
         print(f"Warning: No model found at path {MODEL_PATH}. Please run training first.")
     yield
-    # Code exécuté à l'arrêt de l'application si nécessaire
     print("Shutting down API...")
 
 # Initialize FastAPI application with professional metadata and the lifespan handler
@@ -39,37 +46,37 @@ app = FastAPI(
 class TransactionInput(BaseModel):
     """
     Pydantic model representing the input features engineered for your fraud detection pipeline.
-    Includes explicit descriptions for binary flags and categorical options.
     """
     TransactionID: str = Field(..., description="Unique alphanumeric identifier for the transaction.")
-    
     Amount: float = Field(..., ge=0.0, description="Monetary value of the transaction (must be >= 0).")
-    
     Hour: int = Field(..., ge=0, le=23, description="Hour of the day when the transaction occurred (0 to 23 format).")
-    
     CustomerAge: int = Field(..., ge=18, le=120, description="Age of the cardholder in years.")
+    DistanceToHome: float = Field(..., ge=0.0, description="Physical distance in kilometers.")
+    IsForeignTransaction: int = Field(..., ge=0, le=1, description="Binary flag indicating foreign transaction.")
+    Category: str = Field(..., description="Type or category of the merchant/purchase.")
+
+
+def save_to_history(record: dict):
+    """Utility function to safely persist telemetry records into JSON storage."""
+    history = []
+    if HISTORY_FILE.exists():
+        try:
+            with open(HISTORY_FILE, "r") as f:
+                history = json.load(f)
+        except:
+            history = []
     
-    DistanceToHome: float = Field(..., ge=0.0, description="Physical distance in kilometers between the transaction location and the customer's home.")
-    
-    IsForeignTransaction: int = Field(
-        ..., 
-        ge=0, 
-        le=1, 
-        description="Binary flag indicating whether the transaction is foreign: "
-                    "0 = Domestic transaction (local), "
-                    "1 = Foreign transaction (international)."
-    )
-    
-    Category: str = Field(
-        ..., 
-        description="Type or category of the merchant/purchase "
-                    "(e.g., 'retail', 'electronics', 'travel', 'entertainment', etc.)."
-    )
+    history.insert(0, record)
+    if len(history) > 150:
+        history = history[:150]
+        
+    with open(HISTORY_FILE, "w") as f:
+        json.dump(history, f, indent=4)
 
 
 @app.get("/", tags=["General"])
 def home():
-    """Root endpoint to check API health status and direct users to documentation."""
+    """Root endpoint to check API health status."""
     return {
         "status": "online",
         "message": "Welcome to the Fraud Detection API. Navigate to /docs for the interactive Swagger interface."
@@ -78,11 +85,7 @@ def home():
 
 @app.post("/predict", tags=["Prediction"])
 def predict_fraud(transaction: TransactionInput):
-    """
-    Perform real-time fraud detection on a given transaction using engineered features.
-    
-    - **Returns**: Prediction status (Fraudulent or Legitimate) alongside the computed fraud probability.
-    """
+    """Perform real-time fraud detection and log the payload into persistent telemetry."""
     if model_pipeline is None:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
@@ -90,17 +93,28 @@ def predict_fraud(transaction: TransactionInput):
         )
     
     try:
-        # Convert incoming Pydantic validation model into a pandas DataFrame matching pipeline expectations
         input_data = pd.DataFrame([transaction.model_dump()])
         
-        # Make predictions using the loaded pipeline
         prediction = model_pipeline.predict(input_data)[0]
-        prediction_proba = model_pipeline.predict_proba(input_data)[0][1] # Probability of class 1 (Fraud)
+        prediction_proba = model_pipeline.predict_proba(input_data)[0][1]
+        
+        status_label = "Fraudulent" if prediction == 1 else "Legitimate"
+
+        # Build telemetry record and save it persistently
+        record = {
+            "Timestamp": datetime.now().strftime("%H:%M:%S"),
+            "TransactionID": transaction.TransactionID,
+            "Amount": transaction.Amount,
+            "Fraud Probability": float(prediction_proba),
+            "Status": status_label,
+            "Category": transaction.Category
+        }
+        save_to_history(record)
         
         return {
             "is_fraud": int(prediction),
             "fraud_probability": float(prediction_proba),
-            "status": "Fraudulent" if prediction == 1 else "Legitimate"
+            "status": status_label
         }
         
     except Exception as e:
@@ -108,3 +122,15 @@ def predict_fraud(transaction: TransactionInput):
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=f"An error occurred during prediction processing: {str(e)}"
         )
+
+
+@app.get("/history", tags=["Telemetry"])
+def get_history():
+    """Endpoint to fetch live transaction history for the Streamlit dashboard."""
+    if HISTORY_FILE.exists():
+        try:
+            with open(HISTORY_FILE, "r") as f:
+                return {"history": json.load(f)}
+        except:
+            return {"history": []}
+    return {"history": []}

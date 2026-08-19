@@ -1,0 +1,13 @@
+
+services:
+  fraud-api:
+    build: .
+    container_name: fraud_detection_api
+    ports:
+      - "8000:8000"
+    volumes:
+      # Mount models directory so local updates to pkl files reflect instantly without rebuilding
+      - ./models:/app/models
+    environment:
+      - PYTHONUNBUFFERED=1
+    restart: unless-stopped
