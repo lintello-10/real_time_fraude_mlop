@@ -4,7 +4,7 @@ import requests
 
 API_URL = "http://127.0.0.1:8000/predict"
 
-CATEGORIES = ["retail", "electronics", "travel", "food", "entertainment", "services"]
+CATEGORIES = ["ecommerce", "electronics", "travel", "grocery"]
 
 def simulate():
     print("🚀 Starting transaction stream...")
