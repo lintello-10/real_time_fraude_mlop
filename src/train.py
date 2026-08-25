@@ -113,5 +113,65 @@ def run_training():
     
     print(f"Comparative ROC curve successfully saved to: {comparison_path}")
 
+    # 5. Extract and Save Feature Importance (specifically for XGBoost model)
+    print("\n--- GENERATING FEATURE IMPORTANCE CHART ---")
+    xgboost_pipeline = evaluation_results["xgboost"]["pipeline"]
+    xgboost_classifier = xgboost_pipeline.named_steps['classifier']
+
+    if hasattr(xgboost_classifier, 'feature_importances_'):
+        importances = xgboost_classifier.feature_importances_
+        
+        # Reconstruct exact transformed feature names based on preprocessing.py logic
+        feature_names_transformed = []
+        try:
+            preprocessor_step = xgboost_pipeline.named_steps['preprocessing_pipeline'].named_steps['preprocessor']
+            
+            # 1. Numeric features (StandardScaler in order of numeric_features list)
+            numeric_feats = ['Amount', 'DistanceToHome', 'Hour', 'CustomerAge', 'AmountPerDistance', 'IsNight']
+            feature_names_transformed.extend(numeric_feats)
+            
+            # 2. Categorical features (OneHotEncoder categories)
+            # We can extract the categories learned dynamically from the fitted OneHotEncoder
+            ohe = preprocessor_step.named_transformers_['cat']
+            cat_feats = ['Category', 'IsForeignTransaction']
+            ohe_feature_names = ohe.get_feature_names_out(cat_feats).tolist()
+            feature_names_transformed.extend(ohe_feature_names)
+            
+        except Exception as e:
+            print(f"Could not extract dynamic names ({e}), falling back to generic names.")
+            feature_names_transformed = [f"Feature_{i}" for i in range(len(importances))]
+
+        # Ultimate safety fallback if dimensions still differ
+        if len(feature_names_transformed) != len(importances):
+            feature_names_transformed = [f"Feature_{i}" for i in range(len(importances))]
+
+        # Create DataFrame and sort top 10 most important features
+        feat_imp_df = pd.DataFrame({
+            'Feature': feature_names_transformed,
+            'Importance': importances
+        }).sort_values(by='Importance', ascending=True).tail(10)
+        
+        # Plot horizontal bar chart
+        plt.figure(figsize=(10, 6))
+        plt.barh(feat_imp_df['Feature'], feat_imp_df['Importance'], color='teal')
+        plt.xlabel('Relative Importance', fontsize=12)
+        plt.ylabel('Features', fontsize=12)
+        plt.title('Top 10 Feature Importances - XGBoost Model', fontsize=14)
+        plt.grid(True, alpha=0.3, axis='x')
+        
+        feat_importance_path = "reports/feature_importance.png"
+        plt.savefig(feat_importance_path, dpi=300, bbox_inches='tight', facecolor='white', edgecolor='none')
+        plt.close()
+        
+        print(f"Feature importance chart successfully saved to: {feat_importance_path}")
+        # Save the chart locally
+        feat_importance_path = "reports/feature_importance.png"
+        plt.savefig(feat_importance_path, dpi=300, bbox_inches='tight')
+        plt.close()
+        
+        # Log the chart as an artifact into the active MLflow run
+        mlflow.log_artifact(feat_importance_path)
+        print(f"Feature importance chart saved and logged to MLflow: {feat_importance_path}")
+
 if __name__ == "__main__":
     run_training()
