@@ -73,8 +73,9 @@ ROC-AUC: 1.0000
 ```
 ---
 
-###🔍 Feature Importance (XGBoost)
+### 🔍 Feature Importance (XGBoost) :
 To interpret the decision-making process of the non-linear model, the relative weights of transformed features are automatically extracted from the pipeline and logged as artifacts in MLflow.
+
 ![Feature Importance chart](reports/feature_importance.png)
 
 ---
