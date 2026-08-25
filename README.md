@@ -89,6 +89,7 @@ Implementing an automated real-time fraud detection system yields critical organ
 * **MLOps & DevOps:** Docker, Git/GitHub, Render
 ---
 ### 📁 Project Structure
+```text
 real_time_fraude_mlop/
 │
 ├── .github/
@@ -124,3 +125,4 @@ real_time_fraude_mlop/
 ├── mlflow.db                      # MLflow tracking database
 ├── requirements.txt               # Project python dependencies
 └── README.md                      # Project documentation
+```
