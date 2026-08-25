@@ -130,7 +130,7 @@ elif st.session_state.page == "simulation":
             st.error("Failed to reset history.")
 
     # Background automated data injection
-    categories_list = ["retail", "electronics", "travel", "food", "entertainment", "services"]
+    categories_list = ["ecommerce", "electronics", "travel", "grocery"]
     if auto_sim:
         is_high_risk = random.random() < 0.25
         fake_payload = {
