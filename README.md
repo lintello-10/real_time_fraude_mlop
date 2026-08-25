@@ -117,7 +117,8 @@ real_time_fraude_mlop/
 │   └── 01_exploratory_analysis.ipynb
 │
 ├── reports/                       # Generated evaluation outputs and figures
-│   └── model_comparison_roc.png   # Comparative ROC curves artifact
+│   ├── model_comparison_roc.png   # Comparative ROC curves artifact
+│   └── feature_importance.png     # XGBoost top 10 feature importances chart
 │
 ├── src/                           # Source code modules
 │   ├── api.py                     # FastAPI application endpoints and model inference logic
