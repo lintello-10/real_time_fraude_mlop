@@ -57,3 +57,70 @@ To ensure methodological rigor, we implemented a side-by-side performance compar
 weighted avg       1.00      1.00      1.00      2000
 
 ROC-AUC: 1.0000
+```
+### 🔹 XGBOOST Classifier
+```text
+precision    recall  f1-score   support
+
+           0       1.00      1.00      1.00      1916
+           1       1.00      0.99      0.99        84
+
+    accuracy                           1.00      2000
+   macro avg       1.00      0.99      1.00      2000
+weighted avg       1.00      1.00      1.00      2000
+
+ROC-AUC: 1.0000
+```
+## 💼 Business Impact & Value
+Implementing an automated real-time fraud detection system yields critical organizational benefits:
+* **Risk Mitigation & Loss Prevention:** Instantly intercepting fraudulent transactions before they are fully processed saves significant financial resources and reduces chargeback rates.
+* **Operational Efficiency:** Automating the risk-scoring process drastically reduces manual transaction reviews, allowing fraud-analyst teams to focus solely on complex edge cases.
+* **Enhanced Customer Trust:** Minimizing false positives ensures legitimate users experience friction-free transactions, preserving customer satisfaction and retention.
+* **Scalability:** The decoupled MLOps architecture scales effortlessly to handle high-frequency transaction streams without degrading user experience.
+
+---
+
+## 🛠️ Tech Stack
+* **Core Language:** Python 3.9+
+* **API Framework:** FastAPI, Uvicorn
+* **Frontend & Visualization:** Streamlit, Matplotlib, Seaborn, Requests
+* **Machine Learning & Tracking:** XGBoost, Scikit-Learn, Pandas, NumPy, Joblib, MLflow
+* **Testing & CI/CD:** Pytest, GitHub Actions
+* **MLOps & DevOps:** Docker, Git/GitHub, Render
+---
+### 📁 Project Structure
+real_time_fraude_mlop/
+│
+├── .github/
+│   └── workflows/
+│       └── ci.yml                 # GitHub Actions automated CI/CD pipeline workflow configuration
+│
+├── data/                          # Datasets and tracking storage
+│   ├── creditcard.csv             # Transaction dataset
+│   └── history.json               # Simulation history logs
+│
+├── models/                        # Serialized production models (.pkl pipelines)
+│   ├── logistic_pipeline.pkl
+│   └── xgboost_pipeline.pkl
+│
+├── notebook/                      # Exploratory Data Analysis
+│   └── 01_exploratory_analysis.ipynb
+│
+├── reports/                       # Generated evaluation outputs and figures
+│   └── model_comparison_roc.png   # Comparative ROC curves artifact
+│
+├── src/                           # Source code modules
+│   ├── api.py                     # FastAPI application endpoints and model inference logic
+│   ├── app_dashboard.py           # Streamlit interactive frontend & real-time simulation UI
+│   ├── preprocessing.py           # Custom transformer class: FraudFeatureEngineer(BaseEstimator, TransformerMixin)
+│   ├── train.py                   # Model training, multi-model evaluation, and pipeline serialization script
+│   ├── streaming_sim.py           # Real-time transaction streaming simulation utilities
+│   └── __init__.py                # Package initialization
+│
+├── .dockerignore                  # Files excluded from Docker build context
+├── .gitignore                     # Untracked files configuration for Git
+├── docker-compose.yml             # Multi-container orchestration setup
+├── Dockerfile                     # Instructions for building the container image
+├── mlflow.db                      # MLflow tracking database
+├── requirements.txt               # Project python dependencies
+└── README.md                      # Project documentation
