@@ -226,7 +226,7 @@ elif st.session_state.page == "manual":
         with col_b:
             distance = st.number_input("Distance to Home Location (km)", min_value=0.0, max_value=20000.0, value=350.0)
             is_foreign = st.selectbox("Foreign Transaction Flag", [0, 1], format_func=lambda x: "Yes (1)" if x == 1 else "No (0)")
-            category = st.selectbox("Merchant Category", ["retail", "electronics", "travel", "food", "entertainment", "services"])
+            category = st.selectbox("Merchant Category",["ecommerce", "electronics", "travel", "grocery"])
             
         submitted = st.form_submit_button("⚡ Execute Model Inference", type="primary")
 
