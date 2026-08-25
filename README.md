@@ -71,6 +71,14 @@ weighted avg       1.00      1.00      1.00      2000
 
 ROC-AUC: 1.0000
 ```
+---
+
+###🔍 Feature Importance (XGBoost)
+To interpret the decision-making process of the non-linear model, the relative weights of transformed features are automatically extracted from the pipeline and logged as artifacts in MLflow.
+![Feature Importance chart](reports/feature_importance.png)
+
+---
+
 ## 💼 Business Impact & Value
 Implementing an automated real-time fraud detection system yields critical organizational benefits:
 * **Risk Mitigation & Loss Prevention:** Instantly intercepting fraudulent transactions before they are fully processed saves significant financial resources and reduces chargeback rates.
