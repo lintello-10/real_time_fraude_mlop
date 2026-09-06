@@ -1,138 +1,338 @@
-<div align="center">
+# Real-Time Fraud Detection
 
-# 🛡️ Real-Time Fraud Detection API & MLOps Architecture
+An educational MLOps project for detecting fraudulent transactions with
+Scikit-learn and XGBoost. The project combines:
 
-**A production-ready MLOps web service evaluating transactional fraud risks in real-time, featuring custom Scikit-Learn transformers, automated experiment tracking, and a decoupled Streamlit dashboard.**  
-*Built with FastAPI, Scikit-Learn, XGBoost, MLflow, Docker, Streamlit, Pytest, and GitHub Actions.*
+- a FastAPI service for model inference;
+- a Streamlit dashboard for manual inspection and transaction simulation;
+- Scikit-learn preprocessing pipelines with custom features;
+- MLflow experiment tracking during training;
+- Docker and Docker Compose support for the API.
 
-[![FastAPI](https://img.shields.io/badge/FastAPI-0.100%2B-009688?style=for-the-badge&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
-[![Streamlit](https://img.shields.io/badge/Streamlit-App-FF4B4B?style=for-the-badge&logo=streamlit&logoColor=white)](https://realtimefraudemlop-na4cnq9rg9awyedh8rhqsw.streamlit.app/)
-[![XGBoost](https://img.shields.io/badge/XGBoost-Pipeline-FF9900?style=for-the-badge&logo=xgboost&logoColor=white)](https://xgboost.readthedocs.io/)
-[![Docker](https://img.shields.io/badge/Containerized-Docker-2496ED?style=for-the-badge&logo=docker&logoColor=white)](https://www.docker.com/)
-[![CI Pipeline](https://github.com/lintello-10/real_time_fraude_mlop/actions/workflows/ci.yml/badge.svg)](https://github.com/lintello-10/real_time_fraude_mlop/actions)
-[![Render](https://img.shields.io/badge/Status-Live%20on%20Render-46E3B7?style=for-the-badge&logo=render&logoColor=white)](https://real-time-fraude-mlop.onrender.com/docs)
+The current implementation is designed as a local demonstration and project
+presentation. It is not presented as a complete production platform.
 
-</div>
+## Demo links
 
----
-> **⚠️ Notice for Evaluators:** The backend API is hosted on a free cloud instance. If it has been inactive, **it may take approximately 50 seconds to spin up and respond to the first request**. Please be patient on your first call! ⏱️
+- **FastAPI documentation:** [Swagger UI](https://real-time-fraude-mlop.onrender.com/docs)
+- **Streamlit dashboard:** [Open the application](https://realtimefraudemlop-na4cnq9rg9awyedh8rhqsw.streamlit.app/)
 
-## 🚀 Live Demos & Documentation
-* **🔗 [Test the Live API Documentation (Swagger UI)](https://real-time-fraude-mlop.onrender.com/docs)**
-* **🌐 [Access the Live Streamlit Frontend App](https://realtimefraudemlop-na4cnq9rg9awyedh8rhqsw.streamlit.app/)**
+> The API is hosted on a free Render instance. If the service has been
+> inactive, the first request may take several seconds while it starts.
 
----
+## Project overview
 
-## 📌 Project Overview
-In financial transactions, detecting fraudulent behaviors instantly is vital to protect platforms and users against malicious activities. This project covers the **complete end-to-end MLOps lifecycle**—from exploratory data analysis and custom feature engineering to automated training pipelines, a multi-model production API, containerization, and a real-time streaming simulation dashboard.
+The training script compares two classifiers:
 
-### 🏛️ Architecture & MLOps Approach
-* **Decoupled Architecture:** The system separates backend inference from the user experience. Business and machine learning logic is encapsulated inside a secure **FastAPI** service, containerized via **Docker**, and deployed on **Render**. The **Streamlit dashboard (`app_dashboard.py`)** acts as a lightweight client interacting remotely with the cloud API via HTTP requests.
-* **Custom Scikit-Learn Transformers:** To ensure data integrity between training and inference, custom features (`IsNight`, `AmountPerDistance`) are engineered cleanly inside custom classes (`FraudFeatureEngineer(BaseEstimator, TransformerMixin)`) embedded directly into serialized pipelines.
-* **Multi-Model Pipelines:** The backend manages and exposes different serialized model pipelines (`baseline_pipeline.pkl`, `logistic_pipeline.pkl`, and `xgboost_pipeline.pkl`) for comparative performance and robust risk evaluation.
+- Logistic Regression;
+- XGBoost.
 
----
+Both classifiers use the same preprocessing pipeline. The custom
+`FraudFeatureEngineer` transformer adds:
 
-## 📊 Model Evaluation & Comparative Performance
+- `IsNight`: identifies transactions between 00:00 and 04:00;
+- `AmountPerDistance`: computes the transaction amount relative to the
+  distance from home.
 
-To ensure methodological rigor, we implemented a side-by-side performance comparison between a baseline model (**Logistic Regression**) and an advanced non-linear model (**XGBoost**). Both pipelines integrate data preprocessing steps and are version-tracked via **MLflow**.
+The trained pipelines are saved with Joblib. The FastAPI application loads the
+XGBoost pipeline when it starts and exposes prediction and history endpoints.
+The Streamlit dashboard communicates with the API over HTTP.
 
-### 📈 Comparative ROC Curves
-![Model Comparison - ROC Curves](reports/model_comparison_roc.png)
+## Architecture
 
-> **🔬 Note on Scientific Rigor & Dataset Context:** 
-> The evaluation metrics reflect a high ROC-AUC score due to the clean structural properties of the target distribution in the dataset. This setup primarily demonstrates robust MLOps pipeline automation, clean baseline-versus-model comparison principles, and production readiness rather than complex noise simulation.
-
-### 📋 Detailed Classification Reports
-
-#### 🔹 Logistic Regression (Baseline)
-```text
-              precision    recall  f1-score   support
-
-           0       1.00      1.00      1.00      1916
-           1       0.99      0.96      0.98        84
-
-    accuracy                           1.00      2000
-   macro avg       0.99      0.98      0.99      2000
-weighted avg       1.00      1.00      1.00      2000
-
-ROC-AUC: 1.0000
+```mermaid
+flowchart LR
+    D[(data/creditcard.csv)] --> T[src/train.py]
+    T --> P[Scikit-learn pipeline]
+    P --> M[(models/*.pkl)]
+    T --> ML[(MLflow local runs)]
+    M --> A[FastAPI]
+    A --> H[(data/history.json)]
+    S[Streamlit dashboard] -->|HTTP| A
+    G[streaming_sim.py] -->|HTTP| A
 ```
-### 🔹 XGBOOST Classifier
-```text
-precision    recall  f1-score   support
 
-           0       1.00      1.00      1.00      1916
-           1       1.00      0.99      0.99        84
+## Technologies used
 
-    accuracy                           1.00      2000
-   macro avg       1.00      0.99      1.00      2000
-weighted avg       1.00      1.00      1.00      2000
+| Area | Technologies |
+|---|---|
+| API | FastAPI, Uvicorn, Pydantic |
+| Machine learning | Scikit-learn, XGBoost, Pandas, NumPy |
+| Model persistence | Joblib |
+| Experiment tracking | MLflow |
+| Dashboard | Streamlit, Plotly |
+| Visual analysis | Matplotlib |
+| HTTP client and simulation | Requests, Python |
+| Containerization | Docker, Docker Compose |
+| Continuous integration | GitHub Actions |
 
-ROC-AUC: 1.0000
-```
----
+## Repository structure
 
-### 🔍 Feature Importance (XGBoost) :
-To interpret the decision-making process of the non-linear model, the relative weights of transformed features are automatically extracted from the pipeline and logged as artifacts in MLflow.
-
-![Feature Importance chart](reports/feature_importance.png)
-
----
-
-## 💼 Business Impact & Value
-Implementing an automated real-time fraud detection system yields critical organizational benefits:
-* **Risk Mitigation & Loss Prevention:** Instantly intercepting fraudulent transactions before they are fully processed saves significant financial resources and reduces chargeback rates.
-* **Operational Efficiency:** Automating the risk-scoring process drastically reduces manual transaction reviews, allowing fraud-analyst teams to focus solely on complex edge cases.
-* **Enhanced Customer Trust:** Minimizing false positives ensures legitimate users experience friction-free transactions, preserving customer satisfaction and retention.
-* **Scalability:** The decoupled MLOps architecture scales effortlessly to handle high-frequency transaction streams without degrading user experience.
-
----
-
-## 🛠️ Tech Stack
-* **Core Language:** Python 3.9+
-* **API Framework:** FastAPI, Uvicorn
-* **Frontend & Visualization:** Streamlit, Matplotlib, Seaborn, Requests
-* **Machine Learning & Tracking:** XGBoost, Scikit-Learn, Pandas, NumPy, Joblib, MLflow
-* **Testing & CI/CD:** Pytest, GitHub Actions
-* **MLOps & DevOps:** Docker, Git/GitHub, Render
----
-### 📁 Project Structure
 ```text
 real_time_fraude_mlop/
-│
-├── .github/
-│   └── workflows/
-│       └── ci.yml                 # GitHub Actions automated CI/CD pipeline workflow configuration
-│
-├── data/                          # Datasets and tracking storage
-│   ├── creditcard.csv             # Transaction dataset
-│   └── history.json               # Simulation history logs
-│
-├── models/                        # Serialized production models (.pkl pipelines)
-│   ├── logistic_pipeline.pkl
-│   └── xgboost_pipeline.pkl
-│
-├── notebook/                      # Exploratory Data Analysis
+├── data/
+│   ├── creditcard.csv              # Transaction dataset
+│   └── history.json                # API telemetry history
+├── models/
+│   ├── logistic_pipeline.pkl       # Trained Logistic Regression pipeline
+│   └── xgboost_pipeline.pkl        # Trained XGBoost pipeline used by the API
+├── notebook/
 │   └── 01_exploratory_analysis.ipynb
-│
-├── reports/                       # Generated evaluation outputs and figures
-│   ├── model_comparison_roc.png   # Comparative ROC curves artifact
-│   └── feature_importance.png     # XGBoost top 10 feature importances chart
-│
-├── src/                           # Source code modules
-│   ├── api.py                     # FastAPI application endpoints and model inference logic
-│   ├── app_dashboard.py           # Streamlit interactive frontend & real-time simulation UI
-│   ├── preprocessing.py           # Custom transformer class: FraudFeatureEngineer(BaseEstimator, TransformerMixin)
-│   ├── train.py                   # Model training, multi-model evaluation, and pipeline serialization script
-│   ├── streaming_sim.py           # Real-time transaction streaming simulation utilities
-│   └── __init__.py                # Package initialization
-│
-├── .dockerignore                  # Files excluded from Docker build context
-├── .gitignore                     # Untracked files configuration for Git
-├── docker-compose.yml             # Multi-container orchestration setup
-├── Dockerfile                     # Instructions for building the container image
-├── mlflow.db                      # MLflow tracking database
-├── requirements.txt               # Project python dependencies
-└── README.md                      # Project documentation
+├── reports/
+│   ├── feature_importance.png      # XGBoost feature importance chart
+│   └── model_comparison_roc.png    # ROC curve comparison
+├── src/
+│   ├── api.py                      # FastAPI application
+│   ├── app_dashboard.py            # Streamlit dashboard
+│   ├── preprocessing.py            # Feature engineering and preprocessing
+│   ├── streaming_sim.py            # Transaction stream simulator
+│   └── train.py                    # Model training and MLflow logging
+├── .dockerignore
+├── .gitignore
+├── .github/workflows/ci.yml        # CI workflow
+├── docker-compose.yml
+├── Dockerfile
+├── mlflow.db
+├── requirements.txt
+└── README.md
 ```
+
+## Installation
+
+### Prerequisites
+
+- Python 3.10 or a compatible Python version;
+- `pip`;
+- Docker and Docker Compose, if you want to use the containerized API.
+
+### Create a virtual environment
+
+```bash
+python -m venv .venv
+```
+
+Activate it with one of the following commands:
+
+```bash
+# Linux/macOS
+source .venv/bin/activate
+
+# Windows PowerShell
+.venv\Scripts\Activate.ps1
+```
+
+Install the project dependencies:
+
+```bash
+python -m pip install --upgrade pip
+pip install -r requirements.txt
+```
+
+## Run the project locally
+
+### 1. Train the models
+
+Run this command from the project root:
+
+```bash
+python -m src.train
+```
+
+The script:
+
+1. reads `data/creditcard.csv`;
+2. removes `Class` and `TransactionID` from the input features;
+3. creates a stratified 80/20 train/test split;
+4. trains Logistic Regression and XGBoost pipelines;
+5. prints classification reports and ROC-AUC scores;
+6. saves both pipelines under `models/`;
+7. generates the comparison charts under `reports/`;
+8. logs the experiment information and the XGBoost feature-importance chart
+   with MLflow.
+
+### 2. Start the FastAPI service
+
+```bash
+uvicorn src.api:app --reload --host 0.0.0.0 --port 8000
+```
+
+Once the API is running:
+
+- Swagger UI: <http://localhost:8000/docs>
+- ReDoc: <http://localhost:8000/redoc>
+- root endpoint: <http://localhost:8000/>
+
+The API expects the XGBoost pipeline at:
+
+```text
+models/xgboost_pipeline.pkl
+```
+
+### 3. Start the Streamlit dashboard
+
+In another terminal, with the virtual environment activated:
+
+```bash
+streamlit run src/app_dashboard.py
+```
+
+The dashboard currently calls the deployed Render API defined in
+`src/app_dashboard.py`. It provides two modes:
+
+- **Live Streaming Simulation:** generates transactions, sends them to the
+  API, and displays the returned history and risk indicators;
+- **Manual Risk Inspector:** submits a transaction manually and displays its
+  fraud classification and probability.
+
+### 4. Run the standalone stream simulator
+
+With the local API running:
+
+```bash
+python -m src.streaming_sim
+```
+
+The simulator sends a generated transaction to
+`http://127.0.0.1:8000/predict` every two seconds.
+
+Stop it with `Ctrl+C`.
+
+## API endpoints
+
+### `GET /`
+
+Returns a simple online status message.
+
+### `POST /predict`
+
+Classifies a transaction with the loaded XGBoost pipeline and appends a
+summary of the result to `data/history.json`.
+
+Example request:
+
+```bash
+curl -X POST http://localhost:8000/predict \
+  -H "Content-Type: application/json" \
+  -d '{
+    "TransactionID": "TXN-0001",
+    "Amount": 1250.50,
+    "Hour": 2,
+    "CustomerAge": 34,
+    "DistanceToHome": 180.0,
+    "IsForeignTransaction": 1,
+    "Category": "ecommerce"
+  }'
+```
+
+Example response:
+
+```json
+{
+  "is_fraud": 1,
+  "fraud_probability": 0.97,
+  "status": "Fraudulent"
+}
+```
+
+The request model validates:
+
+- `Amount >= 0`;
+- `0 <= Hour <= 23`;
+- `18 <= CustomerAge <= 120`;
+- `DistanceToHome >= 0`;
+- `IsForeignTransaction` equal to `0` or `1`.
+
+### `GET /history`
+
+Returns the transaction records stored in `data/history.json`. The API keeps
+the 50 most recent records.
+
+### `DELETE /history/reset`
+
+Clears the stored transaction history.
+
+## MLflow tracking
+
+The training code creates or reuses the `fraud_detection_comparison`
+experiment and records one run for each classifier. It logs:
+
+- the model type;
+- the random state;
+- the ROC-AUC score;
+- the XGBoost feature-importance chart.
+
+The training script uses MLflow's default local tracking location. After
+training, start the MLflow user interface from the project root with:
+
+```bash
+mlflow ui --port 5000
+```
+
+Open <http://localhost:5000> to inspect the recorded runs.
+
+The current Docker Compose configuration does not start an MLflow server.
+
+## Docker
+
+The provided Dockerfile builds an image for the FastAPI service. To build and
+start it with Docker Compose:
+
+```bash
+docker compose up --build
+```
+
+The API is then available at <http://localhost:8000/docs>.
+
+The Compose configuration:
+
+- builds the image from the repository root;
+- exposes port `8000`;
+- mounts the local `models/` directory at `/app/models`;
+- enables unbuffered Python output;
+- restarts the API container unless it is explicitly stopped.
+
+Docker Compose starts the FastAPI service only. The Streamlit dashboard and
+MLflow user interface are launched separately with their respective commands.
+
+To stop the container:
+
+```bash
+docker compose down
+```
+
+## Evaluation outputs
+
+The training script produces two visual artifacts:
+
+### ROC curve comparison
+
+![Model comparison ROC curves](reports/model_comparison_roc.png)
+
+### XGBoost feature importance
+
+![XGBoost feature importance](reports/feature_importance.png)
+
+These charts are generated by the training script and are also logged as
+artifacts during the XGBoost MLflow run.
+
+## Continuous integration
+
+The GitHub Actions workflow in `.github/workflows/ci.yml`:
+
+- installs the dependencies;
+- checks basic Python imports;
+- builds the Docker image without pushing it.
+
+## Scope of the current implementation
+
+This repository currently implements a functional demonstration of a fraud
+detection workflow. The following components are intentionally simple:
+
+- transaction history is stored in a local JSON file;
+- the API uses the local serialized model file;
+- the dashboard URL is defined directly in the Streamlit script;
+- Docker Compose starts the API only;
+- the CI workflow does not include automated API or model tests.
+
+These points describe the current project as implemented and are not presented
+as features that are already available.
