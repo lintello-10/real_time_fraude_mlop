@@ -73,11 +73,11 @@ An educational MLOps project for detecting fraudulent transactions with Scikit-l
 <table>
 <tr>
 <td align="center" width="50%">
-<b>Live Streaming Simulation</b><br><br>
+<b>App Home Page</b><br><br>
 <img src="reports/Screenshot 2026-11-04 213201.png" alt="Live Streaming Simulation" width="100%" style="border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.15);"/>
 </td>
 <td align="center" width="50%">
-<b>Manual Risk Inspector</b><br><br>
+<b>Live Streaming Simulation</b><br><br>
 <img src="reports/Screenshot 2026-11-04 213458.png" alt="Manual Risk Inspector" width="100%" style="border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.15);"/>
 </td>
 </tr>
